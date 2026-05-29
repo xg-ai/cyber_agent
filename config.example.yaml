@@ -1,0 +1,22 @@
+# Cybersecurity Agent Configuration
+# Copy this file to config.yaml and fill in your DeepSeek API key
+
+deepseek:
+  api_key: "sk-your-deepseek-api-key-here"
+  base_url: "https://api.deepseek.com"
+  model: "deepseek-v4-pro"
+  reasoning_effort: "high"
+  thinking_enabled: true
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+
+agent:
+  max_steps: 15
+  memory_size: 20
+  temperature: 0.7
+  max_tokens: 4096
+
+storage:
+  base_path: "./storage/data"

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShadowMind - 网络安全AI助手</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">&#x25C8;</span>
+                    <span class="logo-text">ShadowMind</span>
+                </div>
+                <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+                    <span class="icon">&#x2630;</span>
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="sidebar-tabs">
+                <button class="tab-btn active" data-tab="agents" onclick="switchTab('agents')">
+                    <span class="icon">&#x25CF;</span> Agents
+                </button>
+                <button class="tab-btn" data-tab="chats" onclick="switchTab('chats')">
+                    <span class="icon">&#x25CB;</span> Chats
+                </button>
+                <button class="tab-btn" data-tab="knowledge" onclick="switchTab('knowledge')">
+                    <span class="icon">&#x25C7;</span> KB
+                </button>
+                <button class="tab-btn" data-tab="tools" onclick="switchTab('tools')">
+                    <span class="icon">&#x2699;</span> Tools
+                </button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="sidebar-content">
+                <!-- Agents Tab -->
+                <div class="tab-content active" id="tab-agents">
+                    <div class="tab-header">
+                        <span>Security Agents</span>
+                        <button class="btn-sm" onclick="showAddAgentModal()" title="New Agent">+ New</button>
+                    </div>
+                    <div class="list" id="agent-list"></div>
+                </div>
+
+                <!-- Chats Tab -->
+                <div class="tab-content" id="tab-chats">
+                    <div class="tab-header">
+                        <span>Chat History</span>
+                    </div>
+                    <div class="list" id="chat-list"></div>
+                </div>
+
+                <!-- Knowledge Base Tab -->
+                <div class="tab-content" id="tab-knowledge">
+                    <div class="tab-header">
+                        <span>Knowledge Base</span>
+                    </div>
+                    <div class="list" id="kb-list"></div>
+                </div>
+
+                <!-- Tools Tab -->
+                <div class="tab-content" id="tab-tools">
+                    <div class="tab-header">
+                        <span>Available Tools</span>
+                    </div>
+                    <div class="list" id="tools-list"></div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator" id="status-dot"></div>
+                <span class="status-text" id="status-text">Ready</span>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="main-area">
+            <div class="chat-header">
+                <div class="chat-header-left">
+                    <select id="agent-select" class="agent-select" onchange="onAgentChange()">
+                        <option value="">-- Select Agent --</option>
+                    </select>
+                    <span class="separator">|</span>
+                    <span class="current-session" id="current-session-title">ShadowMind Chat</span>
+                </div>
+                <div class="chat-header-right">
+                    <button class="btn-sm" onclick="newChat()" title="New Chat">+ New Chat</button>
+                    <button class="btn-sm btn-danger" onclick="clearChat()" title="Clear">Clear</button>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="messages-container" id="messages-container">
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-logo">
+                        <span class="welcome-icon">&#x2623;</span>
+                        <h1>ShadowMind</h1>
+                        <p>Cybersecurity AI Assistant</p>
+                    </div>
+                    <div class="welcome-features">
+                        <div class="feature-card" onclick="sendPreset('Analyze the OWASP Top 10 vulnerabilities')">
+                            <span class="feature-icon">&#x25C9;</span>
+                            <span>OWASP Top 10 Analysis</span>
+                        </div>
+                        <div class="feature-card" onclick="sendPreset('Check SSL certificate for google.com')">
+                            <span class="feature-icon">&#x26BF;</span>
+                            <span>SSL Certificate Check</span>
+                        </div>
+                        <div class="feature-card" onclick="sendPreset('Explain how XSS attacks work and how to prevent them')">
+                            <span class="feature-icon">&#x26A0;</span>
+                            <span>XSS Prevention Guide</span>
+                        </div>
+                        <div class="feature-card" onclick="sendPreset('What is the Log4Shell vulnerability (CVE-2021-44228)?')">
+                            <span class="feature-icon">&#x2622;</span>
+                            <span>CVE Lookup</span>
+                        </div>
+                        <div class="feature-card" onclick="sendPreset('Analyze the security headers of https://example.com')">
+                            <span class="feature-icon">&#x2194;</span>
+                            <span>Header Analysis</span>
+                        </div>
+                        <div class="feature-card" onclick="sendPreset('What are the best practices for incident response?')">
+                            <span class="feature-icon">&#x2691;</span>
+                            <span>Incident Response</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages will be rendered here -->
+                <div class="messages-list" id="messages-list"></div>
+
+                <!-- Loading indicator -->
+                <div class="loading-indicator hidden" id="loading-indicator">
+                    <div class="typing-dots">
+                        <span></span><span></span><span></span>
+                    </div>
+                    <span class="loading-text" id="loading-text">Thinking...</span>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-container">
+                    <textarea
+                        id="chat-input"
+                        class="chat-input"
+                        placeholder="Ask about cybersecurity... (Shift+Enter for new line)"
+                        rows="1"
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResize()"
+                    ></textarea>
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send (Enter)">
+                        <span class="send-icon">&#x25B6;</span>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <span class="hint">ShadowMind v1.0 | Powered by DeepSeek</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Knowledge Base Detail Modal -->
+        <div class="modal-overlay hidden" id="kb-modal">
+            <div class="modal-content wide-modal">
+                <div class="modal-header">
+                    <h3 id="kb-modal-title">Knowledge Base</h3>
+                    <button class="modal-close" onclick="closeKbModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <pre class="kb-content" id="kb-modal-content"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Agent Config Modal -->
+        <div class="modal-overlay hidden" id="agent-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="agent-modal-title">Create Agent</h3>
+                    <button class="modal-close" onclick="closeAgentModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="agent-name" class="form-input" value="Security Agent">
+                    </div>
+                    <div class="form-group">
+                        <label>Model</label>
+                        <select id="agent-model" class="form-select">
+                            <option value="deepseek-chat">DeepSeek Chat (V4)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>System Prompt</label>
+                        <textarea id="agent-prompt" class="form-textarea" rows="4" placeholder="Custom system prompt (optional)"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Knowledge Bases</label>
+                        <div class="checkbox-group" id="agent-kb-checkboxes"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Tools</label>
+                        <div class="checkbox-group" id="agent-tool-checkboxes"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn" onclick="closeAgentModal()">Cancel</button>
+                    <button class="btn btn-primary" id="agent-save-btn" onclick="saveAgent()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
